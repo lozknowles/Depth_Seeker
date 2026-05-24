@@ -13,10 +13,14 @@ Depth Seeker is a Python CLI for combining object detection with monocular depth
 - Optional object tracking IDs for video/webcam input
 - Optional depth heatmap blending
 - Optional `.ply` point cloud export for image inputs
+- Explicit `--device` selection
+- Video controls for frame limits, frame stride, and input resizing
 
 ## Repository Contents
 
 - `Depth_Seeker.py` - main CLI entry point
+- `depth_seeker/` - package modules for CLI, model loading, processing, and export
+- `tests/` - lightweight tests for pure logic
 - `requirements.txt` - Python runtime dependencies
 - `AGENTS.md` - guidance for future coding agents
 - `CHANGELOG.md` - project history
@@ -88,6 +92,10 @@ Press `q` to quit webcam mode.
 - `--blend` overlays the depth heatmap on the original frame.
 - `--metric` uses the metric Depth Anything V2 model.
 - `--pointcloud` exports a `.ply` point cloud for image inputs.
+- `--device auto|cpu|cuda|N` selects the depth-estimation device.
+- `--max-frames N` stops video/webcam processing after N processed frames.
+- `--frame-stride N` processes every Nth frame for video/webcam input.
+- `--resize-width N` downscales inputs wider than N pixels before inference.
 - `--yolo-model PATH_OR_NAME` overrides the default YOLO model.
 - `--conf FLOAT` sets the detection confidence threshold.
 - `--outdir PATH` sets the output directory.
@@ -96,6 +104,12 @@ Example:
 
 ```bash
 python Depth_Seeker.py image.jpg --seg --blend --metric --pointcloud
+```
+
+CPU-friendly video sample:
+
+```bash
+python Depth_Seeker.py video.mp4 --mode video --device cpu --resize-width 640 --frame-stride 5 --max-frames 100
 ```
 
 ## Output
@@ -110,9 +124,11 @@ Example output names:
 
 ```text
 image_depth_seeker.png
-depth_seeker_video.mp4
+video_depth_seeker.mp4
 image_pointcloud.ply
 ```
+
+Point cloud export is approximate unless you add real camera calibration parameters. The current exporter uses simple synthetic intrinsics based on image dimensions.
 
 ## Verification
 
@@ -121,6 +137,7 @@ Low-cost checks:
 ```bash
 python -c "import ast, pathlib; ast.parse(pathlib.Path('Depth_Seeker.py').read_text())"
 python Depth_Seeker.py --help
+python -m unittest discover -s tests
 ```
 
 Full image/video tests load large ML models and may download weights, so run them when model access and runtime are available.

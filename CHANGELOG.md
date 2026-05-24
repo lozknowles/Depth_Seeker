@@ -12,3 +12,12 @@ All notable changes to Depth Seeker will be documented in this file.
 - Updated `Depth_Seeker.py` so heavyweight ML dependencies load lazily, allowing `--help` to work in minimal environments.
 - Added clearer CLI validation for missing image/video inputs and invalid webcam indexes.
 - Fixed webcam mode so it respects the numeric camera index provided by the user.
+- Split the single script into `depth_seeker` package modules while keeping `Depth_Seeker.py` as the CLI wrapper.
+- Added lightweight `unittest` coverage for pure processing and CLI validation logic.
+- Scoped the documented test command to `tests/` so ignored local experiment files are not discovered.
+- Added explicit `--device` selection for auto, CPU, CUDA, or a CUDA index.
+- Added video/webcam controls for `--max-frames`, `--frame-stride`, and `--resize-width`.
+- Improved run status output with selected device/model details and processed/skipped counts.
+- Changed video output naming to use the input stem instead of overwriting `depth_seeker_video.mp4`.
+- Added dependency upper bounds for more reproducible installs.
+- Documented that point cloud exports are approximate without camera calibration.

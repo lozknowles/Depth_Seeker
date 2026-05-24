@@ -5,6 +5,8 @@ Guidance for coding agents working in this repository.
 ## Project Shape
 
 - Main entry point: `Depth_Seeker.py`
+- Package modules: `depth_seeker/`
+- Tests: `tests/`
 - User-facing docs: `README.md`
 - Runtime dependencies: `requirements.txt`
 - Change history: `CHANGELOG.md`
@@ -67,6 +69,8 @@ Common flags:
 - `--blend` overlays the depth heatmap on the original frame.
 - `--metric` uses the metric Depth Anything V2 model.
 - `--pointcloud` exports a `.ply` file for image inputs.
+- `--device auto|cpu|cuda|N` selects the depth-estimation device.
+- `--max-frames N`, `--frame-stride N`, and `--resize-width N` keep video runs manageable.
 - `--yolo-model PATH_OR_NAME` overrides the default YOLO model.
 
 ## Verification
@@ -76,6 +80,7 @@ For low-cost checks after code edits:
 ```bash
 python -c "import ast, pathlib; ast.parse(pathlib.Path('Depth_Seeker.py').read_text())"
 python Depth_Seeker.py --help
+python -m unittest discover -s tests
 ```
 
 End-to-end image/video runs are expensive because they load large ML models and may download weights. Run them only when needed, and tell the user if network, GPU, or runtime constraints prevent a full smoke test.
@@ -83,12 +88,14 @@ End-to-end image/video runs are expensive because they load large ML models and 
 ## Coding Notes
 
 - Keep the script usable as a plain CLI.
+- Keep `Depth_Seeker.py` as a thin compatibility wrapper around `depth_seeker.cli`.
 - Keep imports that require heavyweight ML packages lazy enough that `--help` can run in a minimal Python environment.
 - Preserve Windows path compatibility.
 - Keep image arrays in OpenCV BGR format unless converting explicitly for PIL or model input.
 - Be careful when resizing depth maps and masks; mismatched image dimensions can silently produce wrong object depth labels.
 - Use explicit error messages for invalid inputs or unavailable video/webcam sources.
 - If adding tests, keep model-loading paths injectable or mockable so checks do not require downloading large models.
+- Point cloud export is approximate until camera calibration parameters are added.
 
 ## Git Hygiene
 
