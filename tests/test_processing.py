@@ -9,6 +9,7 @@ import numpy as np
 
 from depth_seeker import dependencies as deps
 from depth_seeker.cli import build_parser, validate_args
+from depth_seeker.export import resolve_intrinsics
 from depth_seeker.processing import estimate_object_distance, find_image_files, make_video_output_path
 
 
@@ -38,6 +39,17 @@ class ProcessingTests(unittest.TestCase):
 
         self.assertEqual(output, Path("out") / "walk_depth_seeker.mp4")
 
+    def test_make_video_output_path_accepts_output_name(self):
+        output = make_video_output_path("clips/walk.mp4", "out", "video", "custom.mp4")
+
+        self.assertEqual(output, Path("out") / "custom.mp4")
+
+    def test_resolve_intrinsics_uses_synthetic_defaults(self):
+        self.assertEqual(resolve_intrinsics(width=640, height=480), (640, 640, 320, 240))
+
+    def test_resolve_intrinsics_preserves_calibrated_values(self):
+        self.assertEqual(resolve_intrinsics(640, 480, fx=500, fy=501, cx=300, cy=301), (500, 501, 300, 301))
+
     def test_find_image_files_ignores_non_images(self):
         root = Path("images")
 
@@ -59,6 +71,36 @@ class ProcessingTests(unittest.TestCase):
             frame_stride=0,
             max_frames=0,
             resize_width=0,
+            pointcloud_step=2,
+            metric=False,
+            depth_model=None,
+            fx=None,
+            fy=None,
+            cx=None,
+            cy=None,
+            output_video_name=None,
+        )
+
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            validate_args(parser, args)
+
+    def test_validate_args_rejects_partial_intrinsics(self):
+        parser = build_parser()
+        args = argparse.Namespace(
+            input="0",
+            mode="webcam",
+            conf=0.35,
+            frame_stride=1,
+            max_frames=0,
+            resize_width=0,
+            pointcloud_step=2,
+            metric=False,
+            depth_model=None,
+            fx=500,
+            fy=None,
+            cx=None,
+            cy=None,
+            output_video_name=None,
         )
 
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

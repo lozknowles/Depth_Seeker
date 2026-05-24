@@ -1,6 +1,7 @@
 """Frame, image, and video processing."""
 
 from dataclasses import dataclass
+import logging
 from pathlib import Path
 
 from . import dependencies as deps
@@ -8,6 +9,7 @@ from .export import export_pointcloud
 from .models import describe_device, load_depth_pipeline, load_yolo
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -34,8 +36,11 @@ def find_image_files(input_path):
     return sorted(p for p in input_path.iterdir() if p.suffix.lower() in IMAGE_EXTS)
 
 
-def make_video_output_path(input_value, outdir, mode):
+def make_video_output_path(input_value, outdir, mode, output_video_name=None):
     outdir = Path(outdir)
+    if output_video_name:
+        return outdir / output_video_name
+
     if mode == "webcam":
         return outdir / f"webcam_{input_value}_depth_seeker.mp4"
 
@@ -218,11 +223,11 @@ def process_frame(frame, depth_pipe, yolo, args):
 
 
 def load_models(args):
-    depth_pipe, depth_model, pipeline_device = load_depth_pipeline(args.metric, args.device)
+    depth_pipe, depth_model, pipeline_device = load_depth_pipeline(args.metric, args.device, args.depth_model)
     yolo, yolo_model = load_yolo(args.seg, args.yolo_model)
-    print(f"Device: {describe_device(pipeline_device)}")
-    print(f"Depth model: {depth_model}")
-    print(f"YOLO model: {yolo_model}")
+    LOGGER.info("Device: %s", describe_device(pipeline_device))
+    LOGGER.info("Depth model: %s", depth_model)
+    LOGGER.info("YOLO model: %s", yolo_model)
     return depth_pipe, yolo
 
 
@@ -244,7 +249,7 @@ def process_images(args):
         frame = deps.cv2.imread(str(file))
         if frame is None:
             stats.skipped += 1
-            print(f"Skipped unreadable image: {file}")
+            LOGGER.warning("Skipped unreadable image: %s", file)
             continue
 
         output, depth_raw = process_frame(frame, depth_pipe, yolo, args)
@@ -254,18 +259,29 @@ def process_images(args):
 
         if args.pointcloud:
             ply_path = outdir / f"{file.stem}_pointcloud.ply"
-            export_pointcloud(depth_raw, resize_frame(frame, args.resize_width), ply_path)
-            print(f"Saved point cloud: {ply_path}")
+            export_pointcloud(
+                depth_raw,
+                resize_frame(frame, args.resize_width),
+                ply_path,
+                sample_step=args.pointcloud_step,
+                fx=args.fx,
+                fy=args.fy,
+                cx=args.cx,
+                cy=args.cy,
+            )
+            LOGGER.info("Saved point cloud: %s", ply_path)
 
         stats.processed += 1
-        print(f"Saved image: {output_path}")
+        LOGGER.info("Saved image: %s", output_path)
 
     if stats.processed == 0:
         raise RuntimeError(f"No images were processed. Skipped {stats.skipped} unreadable image(s).")
 
-    print(
-        f"Image run complete: {stats.processed} processed, "
-        f"{stats.skipped} skipped, {stats.discovered} discovered."
+    LOGGER.info(
+        "Image run complete: %s processed, %s skipped, %s discovered.",
+        stats.processed,
+        stats.skipped,
+        stats.discovered,
     )
     return stats
 
@@ -285,7 +301,7 @@ def process_video(args):
 
     fps = cap.get(deps.cv2.CAP_PROP_FPS) or 30
     writer = None
-    output_path = make_video_output_path(args.input, outdir, args.mode)
+    output_path = make_video_output_path(args.input, outdir, args.mode, args.output_video_name)
     stats = VideoRunStats(output_path=output_path)
 
     try:
@@ -303,11 +319,12 @@ def process_video(args):
             output, _ = process_frame(frame, depth_pipe, yolo, args)
             stats.processed += 1
 
-            if args.mode == "webcam":
+            if args.mode == "webcam" and not args.no_display:
                 deps.cv2.imshow("Depth Seeker", output)
                 if deps.cv2.waitKey(1) & 0xFF == ord("q"):
                     break
-            else:
+
+            if args.mode == "video" or args.no_display:
                 if writer is None:
                     h, w = output.shape[:2]
                     writer = deps.cv2.VideoWriter(
@@ -333,10 +350,14 @@ def process_video(args):
         raise RuntimeError(f"No video frames were processed from source: {args.input}")
 
     if args.mode == "video":
-        print(f"Saved video: {output_path}")
+        LOGGER.info("Saved video: %s", output_path)
+    elif args.no_display:
+        LOGGER.info("Saved webcam capture: %s", output_path)
 
-    print(
-        f"Video run complete: {stats.processed} processed, "
-        f"{stats.skipped} skipped, {stats.read} read."
+    LOGGER.info(
+        "Video run complete: %s processed, %s skipped, %s read.",
+        stats.processed,
+        stats.skipped,
+        stats.read,
     )
     return stats

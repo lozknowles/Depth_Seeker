@@ -3,11 +3,23 @@
 from . import dependencies as deps
 
 
-def export_pointcloud(depth_raw, image_bgr, output_path, sample_step=2):
-    """Export an approximate uncalibrated point cloud from depth and color data."""
+def resolve_intrinsics(width, height, fx=None, fy=None, cx=None, cy=None):
+    if fx is None:
+        fx = max(height, width)
+    if fy is None:
+        fy = max(height, width)
+    if cx is None:
+        cx = width / 2
+    if cy is None:
+        cy = height / 2
+
+    return fx, fy, cx, cy
+
+
+def export_pointcloud(depth_raw, image_bgr, output_path, sample_step=2, fx=None, fy=None, cx=None, cy=None):
+    """Export a PLY point cloud from depth and color data."""
     h, w = depth_raw.shape
-    fx = fy = max(h, w)
-    cx, cy = w / 2, h / 2
+    fx, fy, cx, cy = resolve_intrinsics(w, h, fx=fx, fy=fy, cx=cx, cy=cy)
 
     points = []
 

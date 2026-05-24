@@ -14,16 +14,21 @@ Depth Seeker is a Python CLI for combining object detection with monocular depth
 - Optional depth heatmap blending
 - Optional `.ply` point cloud export for image inputs
 - Explicit `--device` selection
+- Depth model override for local or Hugging Face model IDs
 - Video controls for frame limits, frame stride, and input resizing
+- Optional headless webcam capture with `--no-display`
 
 ## Repository Contents
 
 - `Depth_Seeker.py` - main CLI entry point
 - `depth_seeker/` - package modules for CLI, model loading, processing, and export
 - `tests/` - lightweight tests for pure logic
+- `.github/workflows/ci.yml` - GitHub Actions CI
+- `pyproject.toml` - package metadata and console script
 - `requirements.txt` - Python runtime dependencies
 - `AGENTS.md` - guidance for future coding agents
 - `CHANGELOG.md` - project history
+- `LICENSE` - MIT License
 
 Local images, generated outputs, downloaded model weights, and virtual environments are intentionally ignored and should not be committed.
 
@@ -47,6 +52,13 @@ Install dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+Alternatively, install the package in editable mode:
+
+```bash
+python -m pip install -e .
+depth-seeker --help
 ```
 
 The first real processing run may download YOLO and Depth Anything model assets. A CUDA-enabled PyTorch install is recommended for NVIDIA GPUs, but CPU mode works more slowly.
@@ -92,10 +104,16 @@ Press `q` to quit webcam mode.
 - `--blend` overlays the depth heatmap on the original frame.
 - `--metric` uses the metric Depth Anything V2 model.
 - `--pointcloud` exports a `.ply` point cloud for image inputs.
+- `--pointcloud-step N` samples every Nth pixel for point cloud export.
+- `--fx`, `--fy`, `--cx`, `--cy` provide calibrated camera intrinsics for point cloud export.
 - `--device auto|cpu|cuda|N` selects the depth-estimation device.
+- `--depth-model MODEL` overrides the default Depth Anything model.
 - `--max-frames N` stops video/webcam processing after N processed frames.
 - `--frame-stride N` processes every Nth frame for video/webcam input.
 - `--resize-width N` downscales inputs wider than N pixels before inference.
+- `--no-display` saves webcam output without opening a preview window.
+- `--output-video-name NAME.mp4` sets the output MP4 filename.
+- `--verbose` enables debug logging.
 - `--yolo-model PATH_OR_NAME` overrides the default YOLO model.
 - `--conf FLOAT` sets the detection confidence threshold.
 - `--outdir PATH` sets the output directory.

@@ -37,9 +37,9 @@ def describe_device(pipeline_device):
     return f"cuda:{pipeline_device}"
 
 
-def load_depth_pipeline(metric=False, device="auto"):
+def load_depth_pipeline(metric=False, device="auto", model=None):
     deps.ensure_runtime_dependencies()
-    model = DEPTH_MODEL_METRIC if metric else DEPTH_MODEL_RELATIVE
+    model = model or (DEPTH_MODEL_METRIC if metric else DEPTH_MODEL_RELATIVE)
     pipeline_device = resolve_device(device)
 
     return deps.pipeline(

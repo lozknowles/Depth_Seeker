@@ -21,3 +21,10 @@ All notable changes to Depth Seeker will be documented in this file.
 - Changed video output naming to use the input stem instead of overwriting `depth_seeker_video.mp4`.
 - Added dependency upper bounds for more reproducible installs.
 - Documented that point cloud exports are approximate without camera calibration.
+- Added `pyproject.toml` package metadata and a `depth-seeker` console script.
+- Added a GitHub Actions CI workflow for syntax checks, tests, and dependency consistency.
+- Added an MIT `LICENSE` file.
+- Added `--depth-model` for custom Depth Anything model names or local paths.
+- Added `--pointcloud-step` and calibrated `--fx/--fy/--cx/--cy` point cloud intrinsics.
+- Added `--no-display`, `--output-video-name`, and `--verbose`.
+- Replaced runtime `print` calls with standard logging.
